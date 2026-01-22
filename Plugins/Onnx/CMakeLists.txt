@@ -3,6 +3,7 @@ acts_add_library(
     # source files
     src/OnnxRuntimeBase.cpp
     src/MLTrackClassifier.cpp
+    src/MLHitSearch.cpp
     ACTS_INCLUDE_FOLDER include/ActsPlugins
 )
 

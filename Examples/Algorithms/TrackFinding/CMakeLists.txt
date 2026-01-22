@@ -28,6 +28,16 @@ target_link_libraries(
 
 acts_compile_headers(ExamplesTrackFinding GLOB "include/**/*.hpp")
 
+# If ONNX plugin is enabled, add ML algorithms to the build
+if(ACTS_BUILD_PLUGIN_ONNX)
+    target_sources(
+        ActsExamplesTrackFinding
+        PRIVATE src/HitSearchMLAlgorithm.cpp
+    )
+
+    target_link_libraries(ActsExamplesTrackFinding PUBLIC Acts::PluginOnnx)
+endif()
+
 # If Hashing examples are enabled, add them to the build
 if(ACTS_BUILD_EXAMPLES_HASHING)
     target_sources(
