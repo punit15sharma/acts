@@ -32,7 +32,7 @@ class MLDetectorClassifier : public OnnxRuntimeBase {
 
   // Argmax function to convert predictions to one-hot-encoding
   template <typename T, typename A>
-  float arg_max(std::vector<T, A> const& vec) {
+  float arg_max(std::vector<T, A> const& vec) const {
     return static_cast<float>(std::distance(vec.begin(), std::max_element(vec.begin(), vec.end())));
   }
 };
@@ -47,6 +47,24 @@ class MLHitPredictor : public OnnxRuntimeBase {
   /// normalized such that x,y,z <=|1| as well as the one-hot-encoded volume and layer id prediction
   /// @return The predicted next hit coordinate x,y,z <=|1|
   std::vector<float> PredictHitCoordinate(std::vector<float>& inputFeatures) const;
+};
+
+/// Simple single-model hit predictor for the "extrap_simple" architecture.
+///
+/// Takes a window of (windowSize-1) hit coordinates (normalized x,y,z)
+/// as a flat vector and predicts the next hit's normalized (x,y,z).
+/// The ONNX model is expected to have input shape (batch, windowSize-1, 3)
+/// and output shape (batch, 3).
+class MLSimpleHitPredictor : public OnnxRuntimeBase {
+  using OnnxRuntimeBase::OnnxRuntimeBase;
+
+ public:
+  /// @brief Predict the next hit coordinate from a window of previous hits
+  ///
+  /// @param windowCoords Flat vector of (windowSize-1)*3 normalized coordinates
+  ///        arranged as [x0,y0,z0, x1,y1,z1, ..., xN,yN,zN]
+  /// @return The predicted next hit coordinate {x,y,z} (normalized)
+  std::vector<float> predictNextHit(std::vector<float>& windowCoords) const;
 };
 
 /// @}
