@@ -7,6 +7,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #include "ActsExamples/EventData/NeuralCalibrator.hpp"
+#include "ActsExamples/TrackFinding/HitSearchMLAlgorithm.hpp"
 #include "ActsExamples/TrackFindingML/AmbiguityResolutionMLAlgorithm.hpp"
 #include "ActsExamples/TrackFindingML/SeedFilterMLAlgorithm.hpp"
 #include "ActsPython/Utilities/Helpers.hpp"
@@ -41,4 +42,12 @@ PYBIND11_MODULE(ActsExamplesPythonBindingsOnnx, onnx) {
                                 inputSimSeeds, inputSeedFilterNN,
                                 outputTrackParameters, outputSimSeeds,
                                 epsilonDBScan, minPointsDBScan, minSeedScore);
+
+  ACTS_PYTHON_DECLARE_ALGORITHM(
+      HitSearchMLAlgorithm, onnx, "HitSearchMLAlgorithm",
+      inputSeeds, inputSpacePoints, nnHitPredictor,
+      inputInitialTrackParameters, outputProtoTracks,
+      outputInitialTrackParameters,
+      windowSize, minHits, maxExtensions, uncertainty,
+      normX, normY, normZ, maxR);
 }

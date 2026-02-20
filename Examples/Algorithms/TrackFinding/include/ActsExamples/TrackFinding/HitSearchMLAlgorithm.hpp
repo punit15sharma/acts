@@ -9,62 +9,95 @@
 #pragma once
 
 #include "ActsPlugins/Onnx/MLHitSearch.hpp"
+#include "ActsExamples/EventData/ProtoTrack.hpp"
+#include "ActsExamples/EventData/SimSeed.hpp"
+#include "ActsExamples/EventData/SimSpacePoint.hpp"
+#include "ActsExamples/EventData/Track.hpp"
+#include "ActsExamples/Framework/DataHandle.hpp"
 #include "ActsExamples/Framework/IAlgorithm.hpp"
 
 #include <string>
 #include <vector>
+#include <memory>
 #include <onnxruntime_cxx_api.h>
 
 namespace ActsExamples {
 
-// Employs ML models to predict the next-hit-coordinate along a track
-//
-// Implementation works as follows:
-//  0) Provide track seeds
-//  1) Loop over track seeds
-//    a) Predict the next hit coordinate along the track
-//    b) search for hits near the prediction within a user-defined uncertainty window
-//    c) create a track for each found hit
-//  2) repeat for each track until
-//    a) no nearby hits are found
-//    b) the track reaches the end of the detector
+/// ML-based track finding using a single hit-predictor ONNX model.
+///
+/// Algorithm flow:
+///  1. Read seeds (each containing 3 space points) and all space points
+///  2. For each seed:
+///     a. Extract the 3 seed space points, sorted by radius
+///     b. Normalize coordinates using configured normalization constants
+///     c. Run ONNX model to predict next hit position
+///     d. Search for the nearest actual space point within the uncertainty window
+///     e. If found: add to track, slide window, repeat from (c)
+///     f. Stop when no nearby hit is found or past maxR
+///  3. Output tracks with >= minHits as ProtoTrackContainer
+class HitSearchMLAlgorithm final : public IAlgorithm {
+ public:
+  struct Config {
+    /// Input seed collection (from seeding step)
+    std::string inputSeeds;
+    /// Input space point collections (all space points for nearest-neighbor search)
+    std::vector<std::string> inputSpacePoints;
+    /// Path to the single hit-predictor ONNX model
+    std::string nnHitPredictor;
+    /// (Optional) Input initial track parameters aligned with seeds.
+    /// When provided, the algorithm will forward the parameters for each
+    /// accepted prototrack so that a downstream track fitter (e.g. KF)
+    /// can use them as starting parameters.
+    std::string inputInitialTrackParameters;
+    /// Output proto track collection
+    std::string outputProtoTracks;
+    /// (Optional) Output initial track parameters aligned with output proto
+    /// tracks. Only produced when inputInitialTrackParameters is set.
+    std::string outputInitialTrackParameters;
 
-class HitSearchMLAlgorithm final: public IAlgorithm {
-    public:
-     struct Config  {
-        // Input seed collection
-        std::string inputSeeds;
-        // Path to ONNX Files
-        std::string NNDetectorClassifier, NNHitPredictor;
-        // Output track collection
-        std::string outputTracks;
-        // Minimum number of hits needed to consider a track
-        int minHit=6;
-        // Uncertainty window to search for hits (in mm)
-        float uncertainty = 10;
-     };
+    /// Window size: number of hits used per prediction step.
+    /// The model takes (windowSize-1) hits as input and predicts the next hit.
+    int windowSize = 4;
+    /// Minimum number of hits needed to accept a track
+    int minHits = 6;
+    /// Maximum number of extension steps per seed
+    int maxExtensions = 20;
+    /// Uncertainty window for nearest-neighbor search (in mm)
+    float uncertainty = 10.0f;
+    /// Coordinate normalization constants (divide raw coords by these)
+    float normX = 1050.0f;
+    float normY = 1050.0f;
+    float normZ = 3050.0f;
+    /// Maximum transverse radius; stop extrapolating beyond this
+    float maxR = 1100.0f;
+  };
 
-    /// Construct the hit search ML algorithm.
-    ///
-    /// @param cfg is the algorithm configuration
-    /// @param lvl is the logging level
-    HitSearchMLAlgorithm(Config cfg, Acts::Logging::Level lvl);
-    /// Run the hit search ML algorithm.
-    ///
-    /// @param cxt is the algorithm context with event information
-    /// @return a process code indication success or failure
-    ProcessCode execute(const AlgorithmContext& ctx) const final;
+  /// Construct the algorithm.
+  HitSearchMLAlgorithm(Config cfg, Acts::Logging::Level lvl);
 
-    /// Const access to the config
-    const Config& config() const { return m_cfg; }
+  /// Run the ML hit search for one event.
+  ProcessCode execute(const AlgorithmContext& ctx) const final;
 
-    private:
-    Config m_cfg;
-    // ONNX environment
-    Ort::Env m_env; // do we need one env per model?
-    // ONNX models for the classifier and hit coordinate predictor
-    ActsPlugins::MLDetectorClassifier m_NNDetectorClassifier;
-    ActsPlugins::MLHitPredictor m_NNHitPredictor;
+  /// Const access to the config
+  const Config& config() const { return m_cfg; }
+
+ private:
+  Config m_cfg;
+
+  // ONNX environment and model
+  Ort::Env m_env;
+  ActsPlugins::MLSimpleHitPredictor m_hitPredictor;
+
+  // Data handles
+  std::vector<std::unique_ptr<ReadDataHandle<SimSpacePointContainer>>>
+      m_inputSpacePoints{};
+  ReadDataHandle<SimSeedContainer> m_inputSeeds{this, "InputSeeds"};
+  ReadDataHandle<TrackParametersContainer> m_inputInitialTrackParameters{
+      this, "InputInitialTrackParameters"};
+  WriteDataHandle<ProtoTrackContainer> m_outputProtoTracks{this,
+                                                           "OutputProtoTracks"};
+  WriteDataHandle<TrackParametersContainer> m_outputInitialTrackParameters{
+      this, "OutputInitialTrackParameters"};
 };
 
-}
+}  // namespace ActsExamples

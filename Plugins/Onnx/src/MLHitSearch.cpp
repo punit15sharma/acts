@@ -51,3 +51,10 @@ std::vector<float> ActsPlugins::MLHitPredictor::PredictHitCoordinate(std::vector
   std::vector<float> output = {output_x, output_y, output_z};
   return output;
 }
+
+// Simple hit predictor: takes flat (windowSize-1)*3 coords, returns {x,y,z}
+std::vector<float> ActsPlugins::MLSimpleHitPredictor::predictNextHit(
+    std::vector<float>& windowCoords) const {
+  std::vector<float> outputTensor = runONNXInference(windowCoords);
+  return {outputTensor[0], outputTensor[1], outputTensor[2]};
+}
