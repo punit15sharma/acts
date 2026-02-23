@@ -59,11 +59,16 @@ class HitSearchMLAlgorithm final : public IAlgorithm {
     /// The model takes (windowSize-1) hits as input and predicts the next hit.
     int windowSize = 4;
     /// Minimum number of hits needed to accept a track
-    int minHits = 6;
+    int minHits = 5;
     /// Maximum number of extension steps per seed
     int maxExtensions = 20;
+    /// Maximum consecutive misses before terminating track extension
+    int maxMisses = 2;
     /// Uncertainty window for nearest-neighbor search (in mm)
-    float uncertainty = 10.0f;
+    float uncertainty = 30.0f;
+    /// Weights for the distance metric: d² = wXY*(dx²+dy²) + wZ*dz²
+    float weightXY = 1.0f;
+    float weightZ = 0.25f;
     /// Coordinate normalization constants (divide raw coords by these)
     float normX = 1050.0f;
     float normY = 1050.0f;

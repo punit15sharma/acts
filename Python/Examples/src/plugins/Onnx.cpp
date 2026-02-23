@@ -48,6 +48,7 @@ PYBIND11_MODULE(ActsExamplesPythonBindingsOnnx, onnx) {
       inputSeeds, inputSpacePoints, nnHitPredictor,
       inputInitialTrackParameters, outputProtoTracks,
       outputInitialTrackParameters,
-      windowSize, minHits, maxExtensions, uncertainty,
+      windowSize, minHits, maxExtensions, maxMisses, uncertainty,
+      weightXY, weightZ,
       normX, normY, normZ, maxR);
 }

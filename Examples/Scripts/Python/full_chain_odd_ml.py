@@ -52,11 +52,14 @@ parser.add_argument(
     required=True,
 )
 parser.add_argument("--window-size", help="ML window size", type=int, default=4)
-parser.add_argument("--min-hits", help="Min hits per track", type=int, default=6)
+parser.add_argument("--min-hits", help="Min hits per track", type=int, default=5)
 parser.add_argument("--max-extensions", help="Max extension steps", type=int, default=20)
+parser.add_argument("--max-misses", help="Consecutive misses before stopping", type=int, default=2)
 parser.add_argument(
-    "--uncertainty", help="Nearest-neighbor search radius (mm)", type=float, default=10.0
+    "--uncertainty", help="Nearest-neighbor search radius (mm)", type=float, default=30.0
 )
+parser.add_argument("--weight-xy", help="Transverse distance weight", type=float, default=1.0)
+parser.add_argument("--weight-z", help="Longitudinal distance weight", type=float, default=0.25)
 parser.add_argument("--norm-x", help="X normalization", type=float, default=1050.0)
 parser.add_argument("--norm-y", help="Y normalization", type=float, default=1050.0)
 parser.add_argument("--norm-z", help="Z normalization", type=float, default=3050.0)
@@ -194,7 +197,10 @@ mlHitSearch = HitSearchMLAlgorithm(
     windowSize=args.window_size,
     minHits=args.min_hits,
     maxExtensions=args.max_extensions,
+    maxMisses=args.max_misses,
     uncertainty=args.uncertainty,
+    weightXY=args.weight_xy,
+    weightZ=args.weight_z,
     normX=args.norm_x,
     normY=args.norm_y,
     normZ=args.norm_z,

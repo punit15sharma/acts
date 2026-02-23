@@ -116,7 +116,10 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
   const float normZ = m_cfg.normZ;
   const float uncBase = m_cfg.uncertainty;
   const float maxR = m_cfg.maxR;
+  const float wXY = m_cfg.weightXY;
+  const float wZ = m_cfg.weightZ;
   const int windowInputSize = m_cfg.windowSize - 1;
+  const int maxMisses = m_cfg.maxMisses;
 
   ProtoTrackContainer protoTracks;
   TrackParametersContainer acceptedParams;
@@ -158,7 +161,8 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
       usedSP.insert(h.sp);
     }
 
-    // --- 4. Iterative ML extension ---
+    // --- 4. Iterative ML extension with miss tolerance ---
+    int consecutiveMisses = 0;
     for (int ext = 0; ext < m_cfg.maxExtensions; ++ext) {
       int nHits = static_cast<int>(trackHits.size());
       if (nHits < windowInputSize) {
@@ -197,20 +201,23 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
         float dz = std::abs(h1.z - h0.z);
         if (dr > 1e-6f) {
           float cotTheta = dz / dr;
-          // Scale grows linearly with |cot(theta)| which is ~|eta| for |eta|>1
-          // At eta=0 (cot=0): scale=1.0, at |eta|~2 (cot~3.6): scale~2.8
           unc = uncBase * (1.0f + 0.5f * cotTheta);
         }
       }
-      // Cap to avoid excessively wide windows at very high |eta|
-      unc = std::min(unc, 3.0f * uncBase);
-      float uncSq = unc * unc;
+      unc = std::min(unc, 6.0f * uncBase);
+
+      // Weighted distance threshold: wXY * uncXY^2 + wZ * uncZ^2
+      // Use the same unc for the r pre-filter but allow more slack in z
+      float uncXYSq = unc * unc;
+      float uncZSq = (unc / std::sqrt(wZ)) * (unc / std::sqrt(wZ));
+      float distThreshold = wXY * uncXYSq + wZ * uncZSq;
 
       const SimSpacePoint* bestSP = nullptr;
-      float bestDistSq = uncSq;
+      float bestDistSq = distThreshold;
 
       for (const auto& spInfo : allSP) {
-        if (spInfo.r < predR - unc || spInfo.r > predR + unc) {
+        float rDiff = spInfo.r - predR;
+        if (rDiff < -unc || rDiff > unc) {
           continue;
         }
         if (usedSP.count(spInfo.sp) > 0) {
@@ -220,7 +227,7 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
         float dx = static_cast<float>(spInfo.sp->x()) - predX;
         float dy = static_cast<float>(spInfo.sp->y()) - predY;
         float dz = static_cast<float>(spInfo.sp->z()) - predZ;
-        float distSq = dx * dx + dy * dy + dz * dz;
+        float distSq = wXY * (dx * dx + dy * dy) + wZ * dz * dz;
         if (distSq < bestDistSq) {
           bestDistSq = distSq;
           bestSP = spInfo.sp;
@@ -228,9 +235,14 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
       }
 
       if (bestSP == nullptr) {
-        break;
+        ++consecutiveMisses;
+        if (consecutiveMisses > maxMisses) {
+          break;
+        }
+        continue;
       }
 
+      consecutiveMisses = 0;
       float foundX = static_cast<float>(bestSP->x());
       float foundY = static_cast<float>(bestSP->y());
       float foundZ = static_cast<float>(bestSP->z());
