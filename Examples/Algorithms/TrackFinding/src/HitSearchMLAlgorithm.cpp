@@ -37,6 +37,12 @@ ActsExamples::HitSearchMLAlgorithm::HitSearchMLAlgorithm(
   if (m_cfg.windowSize < 3) {
     throw std::invalid_argument("windowSize must be >= 3");
   }
+  if (m_cfg.outwardRadiusFraction <= 0.f || m_cfg.outwardRadiusFraction > 1.f) {
+    throw std::invalid_argument("outwardRadiusFraction must be in (0, 1]");
+  }
+  if (m_cfg.uncertaintyEtaCap <= 0.f) {
+    throw std::invalid_argument("uncertaintyEtaCap must be > 0");
+  }
 
   m_inputSeeds.initialize(m_cfg.inputSeeds);
   m_inputInitialTrackParameters.maybeInitialize(
@@ -116,6 +122,8 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
   const float normZ = m_cfg.normZ;
   const float uncBase = m_cfg.uncertainty;
   const float maxR = m_cfg.maxR;
+  const float outwardFrac = m_cfg.outwardRadiusFraction;
+  const float uncEtaCap = m_cfg.uncertaintyEtaCap;
   const float wXY = m_cfg.weightXY;
   const float wZ = m_cfg.weightZ;
   const int windowInputSize = m_cfg.windowSize - 1;
@@ -185,7 +193,7 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
       float predR = std::hypot(predX, predY);
 
       float lastR = trackHits.back().r;
-      if (predR <= lastR * 0.95f) {
+      if (predR <= lastR * outwardFrac) {
         break;
       }
       if (predR > maxR) {
@@ -204,9 +212,9 @@ ActsExamples::ProcessCode ActsExamples::HitSearchMLAlgorithm::execute(
           unc = uncBase * (1.0f + 0.5f * cotTheta);
         }
       }
-      unc = std::min(unc, 6.0f * uncBase);
+      unc = std::min(unc, uncEtaCap * uncBase);
 
-      // Weighted distance threshold: wXY * uncXY^2 + wZ * uncZ^2
+      // Weighted distance threshold: wXY * uncXY² + wZ * uncZ²
       // Use the same unc for the r pre-filter but allow more slack in z
       float uncXYSq = unc * unc;
       float uncZSq = (unc / std::sqrt(wZ)) * (unc / std::sqrt(wZ));

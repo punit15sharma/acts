@@ -64,6 +64,24 @@ parser.add_argument("--norm-x", help="X normalization", type=float, default=1050
 parser.add_argument("--norm-y", help="Y normalization", type=float, default=1050.0)
 parser.add_argument("--norm-z", help="Z normalization", type=float, default=3050.0)
 parser.add_argument(
+    "--max-r",
+    type=float,
+    default=1100.0,
+    help="Maximum transverse radius (mm) before stopping ML extension",
+)
+parser.add_argument(
+    "--outward-radius-fraction",
+    type=float,
+    default=0.95,
+    help="Stop extension if predR <= lastR * this (default 0.95). Try 0.85 for barrel–endcap",
+)
+parser.add_argument(
+    "--uncertainty-eta-cap",
+    type=float,
+    default=6.0,
+    help="Cap eta-scaled uncertainty at this times uncBase (default 6). Try 3 to tighten endcaps",
+)
+parser.add_argument(
     "--gun-particles", help="Particles per vertex", type=int, default=4
 )
 parser.add_argument(
@@ -204,7 +222,9 @@ mlHitSearch = HitSearchMLAlgorithm(
     normX=args.norm_x,
     normY=args.norm_y,
     normZ=args.norm_z,
-    maxR=1100.0,
+    maxR=args.max_r,
+    outwardRadiusFraction=args.outward_radius_fraction,
+    uncertaintyEtaCap=args.uncertainty_eta_cap,
 )
 s.addAlgorithm(mlHitSearch)
 

@@ -50,5 +50,5 @@ PYBIND11_MODULE(ActsExamplesPythonBindingsOnnx, onnx) {
       outputInitialTrackParameters,
       windowSize, minHits, maxExtensions, maxMisses, uncertainty,
       weightXY, weightZ,
-      normX, normY, normZ, maxR);
+      normX, normY, normZ, maxR, outwardRadiusFraction, uncertaintyEtaCap);
 }

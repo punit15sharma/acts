@@ -75,6 +75,13 @@ class HitSearchMLAlgorithm final : public IAlgorithm {
     float normZ = 3050.0f;
     /// Maximum transverse radius; stop extrapolating beyond this
     float maxR = 1100.0f;
+    /// Stop extension when predicted radius does not exceed last hit radius times this
+    /// factor (default 0.95). Lower values (e.g. 0.85) allow non-monotonic radius steps
+    /// (barrel–endcap transitions).
+    float outwardRadiusFraction = 0.95f;
+    /// Maximum factor applied to uncertainty from eta-dependent scaling: unc is capped at
+    /// this times uncBase (default 6). Lower values tighten search in forward regions.
+    float uncertaintyEtaCap = 6.0f;
   };
 
   /// Construct the algorithm.

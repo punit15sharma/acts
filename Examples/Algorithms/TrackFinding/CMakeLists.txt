@@ -33,7 +33,6 @@ if(ACTS_BUILD_PLUGIN_ONNX)
     target_sources(
         ActsExamplesTrackFinding
         PRIVATE src/HitSearchMLAlgorithm.cpp
-        PRIVATE src/HitSearchMLWithSeedingAlgorithm.cpp
     )
 
     target_link_libraries(ActsExamplesTrackFinding PUBLIC Acts::PluginOnnx)
